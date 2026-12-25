@@ -24,7 +24,9 @@ def ask(prompt):
         temperature=0.1,
         max_tokens=80,
     )
-    return result["choices"][0]["message"]["content"].strip()
+    text = result["choices"][0]["message"]["content"]
+    lines = [l for l in text.splitlines() if not l.startswith("```")]
+    return "\n".join(lines).strip().strip("`")
 
 
 while True:
