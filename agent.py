@@ -1,4 +1,5 @@
 import os
+import json
 from llama_cpp import Llama
 
 MODEL = os.path.expanduser("~/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")
@@ -7,12 +8,21 @@ llm = Llama(model_path=MODEL, n_ctx=2048, verbose=False)
 SYSTEM_PROMPT = """
 
 You translate requests into Linux commands.
-Reply with exactly one command.
+Reply in JSON with command and a short explanation.
 No explanations. No markdowns.
 Use the current directory unless the user names another one.
 Never use placeholder paths.
 
 """
+
+SCHEMA = {
+    "type": "object",
+    "properties": {
+        "command": {"type": "string"},
+        "explanation": {"type": "string"},
+    },
+    "required": ["command", "explanation"],
+}
 
 
 def ask(prompt):
@@ -22,15 +32,16 @@ def ask(prompt):
             {"role": "user", "content": prompt},
         ],
         temperature=0.1,
-        max_tokens=80,
+        max_tokens=200,
+        response_format={"type": "json_object", "schema": SCHEMA},
     )
-    text = result["choices"][0]["message"]["content"]
-    lines = [l for l in text.splitlines() if not l.startswith("```")]
-    return "\n".join(lines).strip().strip("`")
+    return json.loads(result["choices"][0]["message"]["content"])
 
 
 while True:
     prompt = input("> ")
     if prompt == "exit":
         break
-    print("$", ask(prompt))
+    reply = ask(prompt)
+    print("$", reply["command"])
+    print(" ", reply["explanation"])
