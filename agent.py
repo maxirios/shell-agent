@@ -9,6 +9,8 @@ SYSTEM_PROMPT = """
 You translate requests into Linux commands.
 Reply with exactly one command.
 No explanations. No markdowns.
+Use the current directory unless the user names another one.
+Never use placeholder paths.
 
 """
 
