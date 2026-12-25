@@ -18,8 +18,8 @@ Never use placeholder paths.
 SCHEMA = {
     "type": "object",
     "properties": {
-        "command": {"type": "string"},
-        "explanation": {"type": "string"},
+        "command": {"type": "string", "maxLength": 200},
+        "explanation": {"type": "string", "maxLength": 120},
     },
     "required": ["command", "explanation"],
 }
@@ -35,7 +35,13 @@ def ask(prompt):
         max_tokens=200,
         response_format={"type": "json_object", "schema": SCHEMA},
     )
-    return json.loads(result["choices"][0]["message"]["content"])
+    try:
+        reply = json.loads(result["choices"][0]["message"]["content"])
+    except json.JSONDecodeError:
+        return None
+    if not reply["command"].strip():
+        return None
+    return reply
 
 
 while True:
@@ -43,5 +49,8 @@ while True:
     if prompt == "exit":
         break
     reply = ask(prompt)
+    if reply is None:
+        print("Invalid response, try rephrasing")
+        continue
     print("$", reply["command"])
     print(" ", reply["explanation"])
