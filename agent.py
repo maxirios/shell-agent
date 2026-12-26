@@ -5,6 +5,7 @@ import re
 import json
 from llama_cpp import Llama
 from safety import classify
+from voice import listen
 
 MODEL = os.path.expanduser("~/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")
 llm = Llama(model_path=MODEL, n_ctx=2048, verbose=False)
@@ -132,4 +133,13 @@ if __name__ == "__main__":
         prompt = input(f"{short_cwd()} > ")
         if prompt == "exit":
             break
+        if prompt == "/voice":
+            try:
+                prompt = listen()
+            except (OSError, subprocess.CalledProcessError):
+                print("Voice input failed.")
+                continue
+            print("Heard:", prompt)
+            if not prompt:
+                continue
         handle(prompt)
