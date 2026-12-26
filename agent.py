@@ -118,8 +118,9 @@ def short_cwd():
     return path
 
 
-while True:
-    prompt = input(f"{short_cwd()} > ")
-    if prompt == "exit":
-        break
-    handle(prompt)
+if __name__ == "__main__":
+    while True:
+        prompt = input(f"{short_cwd()} > ")
+        if prompt == "exit":
+            break
+        handle(prompt)
