@@ -2,6 +2,7 @@ import os
 import subprocess
 import json
 from llama_cpp import Llama
+from safety import classify
 
 MODEL = os.path.expanduser("~/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")
 llm = Llama(model_path=MODEL, n_ctx=2048, verbose=False)
@@ -54,8 +55,13 @@ while True:
         print("Invalid response, try rephrasing")
         continue
     print("$", reply["command"])
-    if input("Run? [y/N] ").strip().lower() == "y":
-        try:
-            subprocess.run(reply["command"], shell=True, timeout=30)
-        except subprocess.TimeoutExpired:
-            print("Command timmed out.")
+    level = classify(reply["command"])
+    if level == "blocked":
+        print("Blocked.")
+        continue
+    if level == "risky" and input("Run? [y/N] ").strip().lower() != "y":
+        continue
+    try:
+        subprocess.run(reply["command"], shell=True, timeout=30)
+    except subprocess.TimeoutExpired:
+        print("Command timed out.")
