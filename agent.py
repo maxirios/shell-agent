@@ -80,6 +80,9 @@ def handle(task):
         if command == previous:
             print("Repeated command. Stopping.")
             return
+        if command.split()[0] == "exit":
+            print("Could not solve it.")
+            return
         print("$", command)
         level = classify(command)
         if level == "blocked":
@@ -99,7 +102,8 @@ def handle(task):
         messages.append(
             {
                 "role": "user",
-                "content": f"Exit code: {code}\nOutput:\n{output[-1000:]}\nNext command?",
+                "content": f"Exit code: {code}\nOutput:\n{output[-1000:]}\nNext command?\n"
+                "if it failed, try a different command that fixes it.",
             }
         )
     print("Step limit reached.")
