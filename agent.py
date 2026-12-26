@@ -28,6 +28,8 @@ SCHEMA = {
     "required": ["command", "done"],
 }
 
+HELP = "/help /auto /voice /exit"
+
 
 def ask(messages, show=False):
     stream = llm.create_chat_completion(
@@ -133,6 +135,9 @@ if __name__ == "__main__":
         prompt = input(f"{short_cwd()} > ")
         if prompt == "/exit":
             break
+        if prompt == "/help":
+            print(HELP)
+            continue
         if prompt == "/voice":
             try:
                 prompt = listen()
