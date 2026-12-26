@@ -4,7 +4,7 @@ import tempfile
 import re
 import json
 from llama_cpp import Llama
-from safety import classify
+from safety import classify, auto_ok
 from voice import listen
 
 MODEL = os.path.expanduser("~/qwen2.5-coder-1.5b-instruct-q4_k_m.gguf")
@@ -100,8 +100,9 @@ def handle(task):
         if level == "blocked":
             print("Blocked.")
             return
-        if level == "risky" and input("Run? [y/N] ").strip().lower() != "y":
-            return
+        if level == "risky" and not (auto and auto_ok(command)):
+            if input("Run? [y/N] ").strip().lower() != "y":
+                return
         code, output = run(command)
         history.append({"role": "user", "content": task})
         history.append({"role": "assistant", "content": json.dumps(reply)})
@@ -130,6 +131,8 @@ def short_cwd():
     return path
 
 
+auto = False
+
 if __name__ == "__main__":
     while True:
         try:
@@ -143,6 +146,10 @@ if __name__ == "__main__":
             break
         if prompt == "/help":
             print(HELP)
+            continue
+        if prompt == "/auto":
+            auto = not auto
+            print("Auto mode:", "on" if auto else "off")
             continue
         if prompt == "/voice":
             try:

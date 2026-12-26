@@ -52,3 +52,15 @@ def classify(command):
         if not tokens or tokens[0] not in SAFE:
             return "risky"
     return "safe"
+
+
+def auto_ok(command):
+    if re.search(r"[<>`$()\n]", command):
+        return False
+    if re.search(r"\s-(delete|exec|ok|fprint|fls)", command):
+        return False
+    for part in re.split(r"\|\||&&|[|;&]", command):
+        tokens = part.split()
+        if not tokens or tokens[0] not in SAFE | {"find"}:
+            return False
+    return True
