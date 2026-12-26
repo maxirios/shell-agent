@@ -104,8 +104,16 @@ def handle(task):
     print("Step limit reached.")
 
 
+def short_cwd():
+    path = os.getcwd().replace(os.path.expanduser("~"), "~", 1)
+    parts = path.split("/")
+    if len(parts) > 3:
+        path = ".../" + "/".join(parts[-2:])
+    return path
+
+
 while True:
-    prompt = input(f"{os.getcwd()} > ")
+    prompt = input(f"{short_cwd()} > ")
     if prompt == "exit":
         break
     handle(prompt)
