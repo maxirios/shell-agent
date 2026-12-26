@@ -46,6 +46,21 @@ def ask(prompt):
     return reply
 
 
+def run(command):
+    try:
+        r = subprocess.run(
+            reply["command"],
+            shell=True,
+            timeout=30,
+            capture_output=True,
+            text=True,
+            errors="replace",
+        )
+    except subprocess.TimeoutExpired:
+        return 1, "Command timed out."
+    return r.returncode, (r.stdout + r.stderr).strip()
+
+
 while True:
     prompt = input("> ")
     if prompt == "exit":
@@ -61,7 +76,5 @@ while True:
         continue
     if level == "risky" and input("Run? [y/N] ").strip().lower() != "y":
         continue
-    try:
-        subprocess.run(reply["command"], shell=True, timeout=30)
-    except subprocess.TimeoutExpired:
-        print("Command timed out.")
+    code, output = run(reply["command"])
+    print(output)
