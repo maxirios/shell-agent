@@ -132,7 +132,13 @@ def short_cwd():
 
 if __name__ == "__main__":
     while True:
-        prompt = input(f"{short_cwd()} > ")
+        try:
+            prompt = input(f"{short_cwd()} > ").strip()
+        except (KeyboardInterrupt, EOFError):
+            print()
+            break
+        if not prompt:
+            continue
         if prompt == "/exit":
             break
         if prompt == "/help":
@@ -145,6 +151,4 @@ if __name__ == "__main__":
                 print("Voice input failed.")
                 continue
             print("Heard:", prompt)
-            if not prompt:
-                continue
         handle(prompt)
