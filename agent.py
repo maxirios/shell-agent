@@ -8,7 +8,7 @@ llm = Llama(model_path=MODEL, n_ctx=2048, verbose=False)
 SYSTEM_PROMPT = """
 
 You translate requests into Linux commands.
-Reply in JSON with command and a short explanation.
+Reply in JSON with command and an explanation of most 10 words.
 No explanations. No markdowns.
 Use the current directory unless the user names another one.
 Never use placeholder paths.
