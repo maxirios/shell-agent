@@ -78,7 +78,7 @@ def handle(task):
         if level == "risky" and input("Run? [y/N] ").strip().lower() != "y":
             return
         code, output = run(command)
-        print(output)
+        print(output or "(no output)")
         if code == 0 and reply["done"]:
             return
         previous = command
