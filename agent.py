@@ -1,4 +1,5 @@
 import os
+import subprocess
 import json
 from llama_cpp import Llama
 
@@ -53,3 +54,5 @@ while True:
         print("Invalid response, try rephrasing")
         continue
     print("$", reply["command"])
+    if input("Run? [y/N] ").strip().lower() == "y":
+        subprocess.run(reply["command"], shell=True)
