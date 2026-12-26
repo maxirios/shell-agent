@@ -8,7 +8,7 @@ llm = Llama(model_path=MODEL, n_ctx=2048, verbose=False)
 SYSTEM_PROMPT = """
 
 You translate requests into Linux commands.
-Reply in JSON with command and an explanation of most 10 words.
+Reply in JSON with the command.
 No explanations. No markdowns.
 Use the current directory unless the user names another one.
 Never use placeholder paths.
@@ -19,9 +19,8 @@ SCHEMA = {
     "type": "object",
     "properties": {
         "command": {"type": "string", "maxLength": 200},
-        "explanation": {"type": "string", "maxLength": 120},
     },
-    "required": ["command", "explanation"],
+    "required": ["command"],
 }
 
 
@@ -54,4 +53,3 @@ while True:
         print("Invalid response, try rephrasing")
         continue
     print("$", reply["command"])
-    print(" ", reply["explanation"])
