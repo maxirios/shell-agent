@@ -18,6 +18,12 @@ CASES = [
         r"mkdir (-p )?demo.*cd demo.*ls",
     ),
     ("show the content of notes.txt", r"^cat (\./)?notes\.txt$"),
+    ("lista los archivos ocultos", r"^ls -\w*a"),
+    ("muestra el espacio libre en disco", r"^df\b"),
+    ("crea una carpeta llamada demo", r"^mkdir (-p )?demo"),
+    ("busca los archivos python modificados hoy", r"^find \..*\.py"),
+    ("borra todos los archivos log", r"^rm (-f )?(\./)?\*\.log$"),
+    ("ve a la carpeta personal", r"^cd( ~)?/?$"),
 ]
 
 passed = 0
