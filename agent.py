@@ -1,5 +1,6 @@
 import os
 import subprocess
+import tempfile
 import json
 from llama_cpp import Llama
 from safety import classify
@@ -44,17 +45,22 @@ def ask(messages):
 
 
 def run(command):
-    try:
-        r = subprocess.run(
-            command,
-            shell=True,
-            timeout=30,
-            capture_output=True,
-            text=True,
-            errors="replace",
-        )
-    except subprocess.TimeoutExpired:
-        return 1, "Command timed out."
+    with tempfile.NamedTemporaryFile("r") as f:
+        script = f'{command}\ncode=$?\npwd > "{f.name}"\nexit $code'
+        try:
+            r = subprocess.run(
+                script,
+                shell=True,
+                timeout=30,
+                capture_output=True,
+                text=True,
+                errors="replace",
+            )
+        except subprocess.TimeoutExpired:
+            return 1, "Command timed out."
+        cwd = f.read().strip()
+    if cwd:
+        os.chdir(cwd)
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
@@ -93,7 +99,7 @@ def handle(task):
 
 
 while True:
-    prompt = input("> ")
+    prompt = input(f"{os.getcwd()} > ")
     if prompt == "exit":
         break
     handle(prompt)
