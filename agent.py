@@ -64,8 +64,11 @@ def run(command):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+history = []
+
+
 def handle(task):
-    messages = [{"role": "user", "content": task}]
+    messages = history + [{"role": "user", "content": task}]
     previous = None
     for step in range(3):
         reply = ask(messages)
@@ -84,6 +87,9 @@ def handle(task):
         if level == "risky" and input("Run? [y/N] ").strip().lower() != "y":
             return
         code, output = run(command)
+        history.append({"role": "user", "content": task})
+        history.append({"role": "assistant", "content": json.dumps(reply)})
+        del history[:-6]
         print(output or "(no output)")
         if code == 0 and reply["done"]:
             return
