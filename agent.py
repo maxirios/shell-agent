@@ -28,15 +28,24 @@ SCHEMA = {
 }
 
 
-def ask(messages):
-    result = llm.create_chat_completion(
+def ask(messages, show=False):
+    stream = llm.create_chat_completion(
         messages=[{"role": "system", "content": SYSTEM_PROMPT}] + messages,
         temperature=0.1,
         max_tokens=200,
         response_format={"type": "json_object", "schema": SCHEMA},
+        stream=True,
     )
+    text = ""
+    for chunk in stream:
+        token = chunk["choices"][0]["delta"].get("content") or ""
+        text += token
+        if show:
+            print(f"\033[90m{token}\033[0m", end="", flush=True)
+    if show:
+        print()
     try:
-        reply = json.loads(result["choices"][0]["message"]["content"])
+        reply = json.loads(text)
     except json.JSONDecodeError:
         return None
     command = reply["command"].strip()
@@ -72,7 +81,7 @@ def handle(task):
     messages = history + [{"role": "user", "content": task}]
     previous = None
     for step in range(3):
-        reply = ask(messages)
+        reply = ask(messages, show=True)
         if reply is None:
             print("Invalid response, try rephrasing")
             return
