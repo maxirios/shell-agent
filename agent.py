@@ -10,8 +10,7 @@ llm = Llama(model_path=MODEL, n_ctx=2048, verbose=False)
 SYSTEM_PROMPT = """
 
 You translate requests into Linux commands.
-Reply in JSON with the command.
-No explanations. No markdowns.
+Reply in JSON with the command, and done=true if it completes the task.
 Use the current directory unless the user names another one.
 Never use placeholder paths.
 
@@ -21,17 +20,15 @@ SCHEMA = {
     "type": "object",
     "properties": {
         "command": {"type": "string", "maxLength": 200},
+        "done": {"type": "boolean"},
     },
-    "required": ["command"],
+    "required": ["command", "done"],
 }
 
 
-def ask(prompt):
+def ask(messages):
     result = llm.create_chat_completion(
-        messages=[
-            {"role": "system", "content": SYSTEM_PROMPT},
-            {"role": "user", "content": prompt},
-        ],
+        messages=[{"role": "system", "content": SYSTEM_PROMPT}] + messages,
         temperature=0.1,
         max_tokens=200,
         response_format={"type": "json_object", "schema": SCHEMA},
@@ -49,7 +46,7 @@ def ask(prompt):
 def run(command):
     try:
         r = subprocess.run(
-            reply["command"],
+            command,
             shell=True,
             timeout=30,
             capture_output=True,
@@ -61,20 +58,42 @@ def run(command):
     return r.returncode, (r.stdout + r.stderr).strip()
 
 
+def handle(task):
+    messages = [{"role": "user", "content": task}]
+    previous = None
+    for step in range(3):
+        reply = ask(messages)
+        if reply is None:
+            print("Invalid response, try rephrasing")
+            return
+        command = reply["command"]
+        if command == previous:
+            print("Repeated command. Stopping.")
+            return
+        print("$", command)
+        level = classify(command)
+        if level == "blocked":
+            print("Blocked.")
+            return
+        if level == "risky" and input("Run? [y/N] ").strip().lower() != "y":
+            return
+        code, output = run(command)
+        print(output)
+        if code == 0 and reply["done"]:
+            return
+        previous = command
+        messages.append({"role": "assistant", "content": json.dumps(reply)})
+        messages.append(
+            {
+                "role": "user",
+                "content": f"Exit code: {code}\nOutput:\n{output[-1000:]}\nNext command?",
+            }
+        )
+    print("Step limit reached.")
+
+
 while True:
     prompt = input("> ")
     if prompt == "exit":
         break
-    reply = ask(prompt)
-    if reply is None:
-        print("Invalid response, try rephrasing")
-        continue
-    print("$", reply["command"])
-    level = classify(reply["command"])
-    if level == "blocked":
-        print("Blocked.")
-        continue
-    if level == "risky" and input("Run? [y/N] ").strip().lower() != "y":
-        continue
-    code, output = run(reply["command"])
-    print(output)
+    handle(prompt)
