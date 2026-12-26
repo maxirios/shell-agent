@@ -1,6 +1,7 @@
 import os
 import subprocess
 import tempfile
+import re
 import json
 from llama_cpp import Llama
 from safety import classify
@@ -39,7 +40,7 @@ def ask(messages):
     except json.JSONDecodeError:
         return None
     command = reply["command"].strip()
-    if not command or len(command) >= 200:
+    if not command or len(command) >= 200 or re.search(r"<\w+>", command):
         return None
     return reply
 
