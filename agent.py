@@ -39,7 +39,8 @@ def ask(prompt):
         reply = json.loads(result["choices"][0]["message"]["content"])
     except json.JSONDecodeError:
         return None
-    if not reply["command"].strip():
+    command = reply["command"].strip()
+    if not command or len(command) >= 200:
         return None
     return reply
 
