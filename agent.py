@@ -131,7 +131,7 @@ def short_cwd():
 if __name__ == "__main__":
     while True:
         prompt = input(f"{short_cwd()} > ")
-        if prompt == "exit":
+        if prompt == "/exit":
             break
         if prompt == "/voice":
             try:
