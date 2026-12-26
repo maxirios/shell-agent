@@ -55,4 +55,7 @@ while True:
         continue
     print("$", reply["command"])
     if input("Run? [y/N] ").strip().lower() == "y":
-        subprocess.run(reply["command"], shell=True)
+        try:
+            subprocess.run(reply["command"], shell=True, timeout=30)
+        except subprocess.TimeoutExpired:
+            print("Command timmed out.")
