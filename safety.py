@@ -1,6 +1,7 @@
 import re
 
 SAFE = {
+    "cd",
     "ls",
     "pwd",
     "df",
@@ -13,9 +14,28 @@ SAFE = {
     "echo",
     "whoami",
     "ps",
+    "mkdir",
+    "touch",
+    "stat",
+    "file",
+    "which",
+    "uname",
+    "free",
+    "id",
 }
-BLOCKED = {"sudo", "su", "dd", "shutdown", "reboot"}
-PROTECTED = {"/", "/*", "~", "~/", "~/*", "$HOME"}
+BLOCKED = {
+    "sudo",
+    "su",
+    "tsu",
+    "doas",
+    "dd",
+    "shred",
+    "shutdown",
+    "reboot",
+    "poweroff",
+    "halt",
+}
+PROTECTED = {"/", "/*", "~", "~/", "~/*", "$HOME", ".", "..", "*"}
 
 
 def classify(command):
