@@ -13,7 +13,7 @@ SYSTEM_PROMPT = """
 
 You translate requests into Linux commands.
 Reply in JSON with the command, and done=true if it completes the task.
-Use the current directory unless the user names another one.
+Relative paths start at the current directory. Use paths shown in earlier output.
 Never use placeholder paths.
 
 """
@@ -93,7 +93,8 @@ def handle(task):
         code, output = run(command)
         history.append({"role": "user", "content": task})
         history.append({"role": "assistant", "content": json.dumps(reply)})
-        del history[:-6]
+        history.append({"role": "user", "content": f"Output:\n{output[-300:]}"})
+        del history[:-9]
         print(output or "(no output)")
         if code == 0 and reply["done"]:
             return
