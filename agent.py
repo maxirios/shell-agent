@@ -33,7 +33,7 @@ HELP = "/help /auto /voice /exit"
 
 
 def partial_command(text):
-    m = re.search(r'"command"\s*:\s*"((?:[^\\]|\\.)*)', text)
+    m = re.search(r'"command"\s*:\s*"((?:[^"\\]|\\.)*)', text)
     if not m:
         return ""
     try:
