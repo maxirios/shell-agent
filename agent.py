@@ -1,5 +1,6 @@
 import os
 import subprocess
+import shutil
 import tempfile
 import re
 import json
@@ -31,6 +32,23 @@ SCHEMA = {
 HELP = "/help /auto /voice /exit"
 
 
+def partial_command(text):
+    m = re.search(r'"command"\s*:\s*"((?:[^\\]|\\.)*)', text)
+    if not m:
+        return ""
+    try:
+        return json.loads(f'"{m.group(1)}"').replace("\n", "⏎")
+    except ValueError:
+        return ""
+
+
+def draw(old, new, rows):
+    if rows:
+        print(f"\033[{rows}A", end="")
+    print(f"\r\033[J$ {old}\033[90m{new}\033[0m", end="", flush=True)
+    return (len(old + new) + 1) // shutil.get_terminal_size().columns
+
+
 def ask(messages, show=False):
     stream = llm.create_chat_completion(
         messages=[{"role": "system", "content": SYSTEM_PROMPT}] + messages,
@@ -39,13 +57,15 @@ def ask(messages, show=False):
         response_format={"type": "json_object", "schema": SCHEMA},
         stream=True,
     )
-    text = ""
+    text, shown, rows = "", "", 0
     for chunk in stream:
-        token = chunk["choices"][0]["delta"].get("content") or ""
-        text += token
-        if show:
-            print(f"\033[90m{token}\033[0m", end="", flush=True)
-    if show:
+        text += chunk["choices"][0]["delta"].get("content") or ""
+        command = partial_command(text) if show else ""
+        if len(command) > len(shown):
+            rows = draw(shown, command[len(shown) :], rows)
+            shown = command
+    if shown:
+        draw(shown, "", rows)
         print()
     try:
         reply = json.loads(text)
@@ -95,7 +115,6 @@ def handle(task):
         if command.split()[0] == "exit":
             print("Could not solve it.")
             return
-        print("$", command)
         level = classify(command)
         if level == "blocked":
             print("Blocked.")
