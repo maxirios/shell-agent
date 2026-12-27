@@ -1,6 +1,8 @@
 import os
 import subprocess
+import threading
 import shutil
+import itertools
 import tempfile
 import readline
 import re
@@ -32,6 +34,8 @@ SCHEMA = {
 
 HELP = "/help /auto /voice /exit"
 
+FRAMES = ["...", "·..", ".·.", "..·", "...", "..."]
+
 
 def partial_command(text):
     m = re.search(r'"command"\s*:\s*"((?:[^"\\]|\\.)*)', text)
@@ -50,24 +54,49 @@ def draw(old, new, rows):
     return (len(old + new) + 1) // shutil.get_terminal_size().columns
 
 
+def spin(stop):
+    for frame in itertools.cycle(FRAMES):
+        print(f"\r$ {frame}", end="", flush=True)
+        if stop.wait(0.15):
+            return
+
+
 def ask(messages, show=False):
-    stream = llm.create_chat_completion(
-        messages=[{"role": "system", "content": SYSTEM_PROMPT}] + messages,
-        temperature=0.1,
-        max_tokens=200,
-        response_format={"type": "json_object", "schema": SCHEMA},
-        stream=True,
-    )
-    text, shown, rows = "", "", 0
-    for chunk in stream:
-        text += chunk["choices"][0]["delta"].get("content") or ""
-        command = partial_command(text) if show else ""
-        if len(command) > len(shown):
-            rows = draw(shown, command[len(shown) :], rows)
-            shown = command
+    stop = threading.Event()
+    spinner = threading.Thread(target=spin, args=(stop,), daemon=True)
+    if show:
+        spinner.start()
+
+    def stop_spinner():
+        stop.set()
+        if spinner.is_alive():
+            spinner.join()
+
+    try:
+        stream = llm.create_chat_completion(
+            messages=[{"role": "system", "content": SYSTEM_PROMPT}] + messages,
+            temperature=0.1,
+            max_tokens=200,
+            response_format={"type": "json_object", "schema": SCHEMA},
+            stream=True,
+        )
+        text, shown, rows = "", "", 0
+        for chunk in stream:
+            text += chunk["choices"][0]["delta"].get("content") or ""
+            command = partial_command(text) if show else ""
+            if len(command) > len(shown):
+                stop_spinner()
+                rows = draw(shown, command[len(shown) :], rows)
+                shown = command
+    finally:
+        stop_spinner()
+
     if shown:
         draw(shown, "", rows)
         print()
+    elif show:
+        print("\r\033[J", end="")
+
     try:
         reply = json.loads(text)
     except json.JSONDecodeError:
