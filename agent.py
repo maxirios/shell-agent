@@ -2,6 +2,7 @@ import os
 import subprocess
 import shutil
 import tempfile
+import readline
 import re
 import json
 from llama_cpp import Llama
