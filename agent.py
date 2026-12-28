@@ -34,6 +34,11 @@ SCHEMA = {
 
 HELP = "/help /auto /voice /exit"
 
+FOLDER = "\033[38;2;231;201;137m"
+GREEN = "\033[38;2;0;255;0m"
+RED = "\033[38;2;255;80;80m"
+RESET = "\033[0m"
+
 FRAMES = ["...", "·..", ".·.", "..·", "...", "..."]
 
 
@@ -147,7 +152,7 @@ def handle(task):
             return
         level = classify(command)
         if level == "blocked":
-            print("Blocked.")
+            print(f"{RED}Blocked.{RESET}")
             return
         if level == "risky" and not (auto and auto_ok(command)):
             if input("Run? [y/N] ").strip().lower() != "y":
@@ -185,7 +190,8 @@ auto = False
 if __name__ == "__main__":
     while True:
         try:
-            prompt = input(f"{short_cwd()} > ").strip()
+            print(f"{FOLDER} {short_cwd()}{RESET}")
+            prompt = input(f"\001{GREEN}\002❯ \001{RESET}\002").strip()
         except (KeyboardInterrupt, EOFError):
             print()
             break
